@@ -1,5 +1,7 @@
-import React from "react";
+import React, { lazy, Suspense, useEffect, useState } from "react";
 import { motion } from "motion/react";
+
+const BodyViewer = lazy(() => import("./body/BodyViewer.tsx"));
 import { 
   Mail, 
   Phone, 
@@ -45,6 +47,25 @@ const SkillIcon = ({ category }: { category: string }) => {
 };
 
 export default function App() {
+  const [hash, setHash] = useState(() => window.location.hash);
+  const showBody = hash === "#body";
+
+  useEffect(() => {
+    const onHash = () => setHash(window.location.hash);
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  useEffect(() => {
+    if (showBody) return;
+    const id = hash.replace("#", "");
+    if (!id) return;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(id)?.scrollIntoView();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [hash, showBody]);
+
   const containerVariants = {
     hidden: { opacity: 0 },
     visible: {
@@ -64,13 +85,14 @@ export default function App() {
     <div className="min-h-screen pb-20">
       {/* Navigation */}
       <nav className="sticky top-0 z-50 bg-surface/80 backdrop-blur-md border-b border-border">
-        <div className="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between">
-          <span className="font-display font-bold text-xl text-primary">Helic Leung</span>
-          <div className="hidden md:flex gap-8 text-sm font-medium text-text-secondary">
+        <div className="max-w-5xl mx-auto px-6 py-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+          <a href="#about" className="font-display font-bold text-xl text-primary mr-auto shrink-0">Helic Leung</a>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-medium text-text-secondary">
             <a href="#about" className="hover:text-primary transition-colors">About</a>
             <a href="#skills" className="hover:text-primary transition-colors">Skills</a>
             <a href="#experience" className="hover:text-primary transition-colors">Experience</a>
             <a href="#education" className="hover:text-primary transition-colors">Education</a>
+            <a href="#body" className={showBody ? "text-primary" : "hover:text-primary transition-colors"}>Body</a>
           </div>
           <a 
             href={`mailto:${cvData.email}`}
@@ -81,7 +103,12 @@ export default function App() {
         </div>
       </nav>
 
-      <main className="max-w-5xl mx-auto px-6 pt-12 md:pt-20">
+      <main className={`max-w-5xl mx-auto px-6 ${showBody ? "pt-8 md:pt-12" : "pt-12 md:pt-20"}`}>
+        {showBody ? (
+          <Suspense fallback={<p className="text-text-secondary">Loading the body viewer…</p>}>
+            <BodyViewer />
+          </Suspense>
+        ) : <>
         {/* Hero Section */}
         <motion.section 
           id="about"
@@ -296,6 +323,7 @@ export default function App() {
             ))}
           </div>
         </motion.section>
+        </>}
       </main>
 
       {/* Footer */}
